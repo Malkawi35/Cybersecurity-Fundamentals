@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 12 — Vulnerability Management</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg-alt: #11172a;
+    --bg-card: #161d33;
+    --ink: #e8ecf5;
+    --ink-dim: #8590ad;
+    --accent: #4ade80;
+    --accent-2: #fbbf24;
+    --danger: #f87171;
+    --line: #1f2942;
+    --mono: 'JetBrains Mono', monospace;
+    --serif: 'Fraunces', serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 40px 20px;
+    background-image:
+      radial-gradient(circle at 20% 0%, rgba(74,222,128,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 80% 100%, rgba(251,191,36,0.04) 0%, transparent 50%);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+
+  /* Header */
+  header {
+    border: 1px solid var(--line);
+    padding: 50px 40px;
+    margin-bottom: 32px;
+    position: relative;
+    background: linear-gradient(135deg, var(--bg-alt) 0%, transparent 100%);
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(74,222,128,0.15), transparent 70%);
+    transform: translate(50%, -50%);
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .tag::before {
+    content: '';
+    width: 24px; height: 1px;
+    background: var(--accent);
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 64px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 20px;
+  }
+  h1 em { font-style: italic; color: var(--accent); font-weight: 500; }
+  .subtitle {
+    color: var(--ink-dim);
+    max-width: 680px;
+    font-size: 14px;
+  }
+  .objectives {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    position: relative;
+  }
+  .obj {
+    border-left: 2px solid var(--accent);
+    padding: 8px 0 8px 16px;
+    font-size: 12px;
+  }
+  .obj span {
+    display: block;
+    color: var(--ink-dim);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  /* Sections */
+  section {
+    margin-bottom: 48px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .sec-num {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-size: 13px;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 32px;
+    letter-spacing: -0.02em;
+  }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    padding: 24px;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 500;
+    margin-bottom: 12px;
+    line-height: 1.2;
+  }
+  .card-body {
+    color: var(--ink-dim);
+    font-size: 13px;
+  }
+  .card-body strong { color: var(--ink); font-weight: 500; }
+
+  /* Web layers iceberg */
+  .iceberg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .layer {
+    padding: 20px 24px;
+    border: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .layer-1 { background: linear-gradient(90deg, rgba(74,222,128,0.1), transparent); border-left: 4px solid var(--accent); }
+  .layer-2 { background: linear-gradient(90deg, rgba(251,191,36,0.08), transparent); border-left: 4px solid var(--accent-2); margin-left: 24px; }
+  .layer-3 { background: linear-gradient(90deg, rgba(248,113,113,0.1), transparent); border-left: 4px solid var(--danger); margin-left: 48px; }
+  .layer-name { font-family: var(--serif); font-size: 20px; font-weight: 500; }
+  .layer-desc { color: var(--ink-dim); font-size: 12px; max-width: 60%; text-align: right; }
+
+  /* Comparison */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--mono);
+    font-weight: 500;
+    color: var(--accent);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--bg-alt);
+  }
+  td:first-child {
+    color: var(--ink-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  td.vs-scan { color: var(--ink); }
+  td.vs-pen { color: var(--ink); border-left: 1px solid var(--line); }
+
+  /* Confusion matrix */
+  .matrix {
+    display: grid;
+    grid-template-columns: 80px 1fr 1fr;
+    gap: 2px;
+    margin-top: 16px;
+  }
+  .matrix > div {
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    font-size: 12px;
+  }
+  .m-head { background: var(--bg-alt); color: var(--accent); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; text-align: center; }
+  .m-true { border-left: 3px solid var(--accent); }
+  .m-false { border-left: 3px solid var(--danger); }
+  .m-label { font-family: var(--serif); font-size: 14px; margin-bottom: 4px; color: var(--ink); }
+
+  /* Steps flow */
+  .flow {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  .step {
+    flex: 1;
+    min-width: 140px;
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    position: relative;
+  }
+  .step-num {
+    font-family: var(--serif);
+    font-size: 32px;
+    color: var(--accent);
+    line-height: 1;
+    font-weight: 300;
+  }
+  .step-text { font-size: 12px; margin-top: 8px; color: var(--ink-dim); }
+
+  /* Term pills */
+  .terms { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pill {
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 60px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-dim);
+    font-size: 11px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Highlight box */
+  .highlight {
+    background: linear-gradient(135deg, rgba(74,222,128,0.08), rgba(74,222,128,0.02));
+    border: 1px solid rgba(74,222,128,0.3);
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .highlight strong { color: var(--accent); }
+
+  @media (max-width: 800px) {
+    h1 { font-size: 40px; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .objectives { grid-template-columns: 1fr; }
+    .layer-2, .layer-3 { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">CompTIA Security+ · SY0-701 · Module 12</div>
+  <h1>Vulnerability<br><em>Management</em></h1>
+  <p class="subtitle">Find weaknesses before attackers do. Scan, classify, prioritize, remediate, verify — then do it all again. This module covers how organizations systematically uncover and address security gaps through scanning, threat intelligence, audits, and penetration testing.</p>
+  <div class="objectives">
+    <div class="obj"><span>Objective 01</span>Reasons for conducting a vulnerability scan</div>
+    <div class="obj"><span>Objective 02</span>Scanning decisions & how to run a scan</div>
+    <div class="obj"><span>Objective 03</span>Use of audits and assessments</div>
+  </div>
+</header>
+
+<!-- SECTION 1: VULN SCAN BASICS -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">/01</span>
+    <h2>Vulnerability Scan Basics</h2>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-label">Definition</div>
+      <div class="card-title">What is a vulnerability scan?</div>
+      <div class="card-body">An <strong>ongoing automated process</strong> that examines an organization's security to uncover weaknesses and monitor information security progress. Defensive in nature — it identifies but does not exploit.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Application scanning</div>
+      <div class="card-title">Open-source library risk</div>
+      <div class="card-body">Apps often pull in <strong>open-source libraries</strong> not owned by any single entity, so attackers infect them with malware that replicates downstream. <strong>Package monitoring</strong> tools continuously analyze apps for vulnerabilities.</div>
+    </div>
+  </div>
+  <div class="highlight">
+    <strong>Four scanning challenges →</strong> Volume of scan data · Identification of vulnerabilities · Technical limitations · Remediations
+  </div>
+</section>
+
+<!-- SECTION 2: THREAT INTEL -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">/02</span>
+    <h2>Sources of Threat Intelligence</h2>
+  </div>
+  <p style="color: var(--ink-dim); margin-bottom: 24px; max-width: 720px;"><strong style="color:var(--ink)">Threat intelligence</strong> = data collected, processed, and analyzed to understand a threat actor's motives, targets, and attack behaviors.</p>
+
+  <h3 style="font-family: var(--serif); font-weight: 500; font-size: 18px; margin-bottom: 16px; color: var(--ink-dim);">The Three Layers of the Web</h3>
+  <div class="iceberg">
+    <div class="layer layer-1">
+      <span class="layer-name">Clear Web</span>
+      <span class="layer-desc">Indexed by Google, Bing, Yahoo. Public, searchable surface.</span>
+    </div>
+    <div class="layer layer-2">
+      <span class="layer-name">Deep Web</span>
+      <span class="layer-desc">Academic, medical, legal records. Subscription content, databases, org-specific info. Not indexed but legal.</span>
+    </div>
+    <div class="layer layer-3">
+      <span class="layer-name">Dark Web</span>
+      <span class="layer-desc">Domain of threat actors. Accessed via Tor / I2P. Drugs, stolen data, malware-for-sale.</span>
+    </div>
+  </div>
+
+  <div class="grid-3" style="margin-top: 28px;">
+    <div class="card">
+      <div class="card-label">Paid</div>
+      <div class="card-title">Third-party sources</div>
+      <div class="card-body">Proprietary scanners sell threat intel as a paid subscription service.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Collaborative</div>
+      <div class="card-title">Information sharing orgs</div>
+      <div class="card-body">Gather, collate, analyze, and distribute threat intel. <strong>CISCP</strong> (DHS) is the canonical example — analyst exchanges, analytical products, cross-industry orchestration, malware analysis.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Free / Public</div>
+      <div class="card-title">OSINT</div>
+      <div class="card-body">Open-Source Intelligence — legally gathered from free public sources. Powers <strong>threat maps</strong> showing attacks geographically in near real-time.</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    <strong>AIS — Automated Indicator Sharing</strong> exchanges cyber threat indicators computer-to-computer using <strong>STIX</strong> (Structured Threat Information Expression — the language) and <strong>TAXII</strong> (Trusted Automated Exchange of Intelligence Information — the transport).
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-label">Bonus</div>
+    <div class="card-title">Bug bounty programs</div>
+    <div class="card-body">Large enterprises pay external security researchers to uncover bugs in their products — turning would-be attackers into paid defenders.</div>
+  </div>
+</section>
+
+<!-- SECTION 3: SCANNING DECISIONS -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">/03</span>
+    <h2>Scanning Decisions</h2>
+  </div>
+
+  <h3 style="font-family: var(--serif); font-weight: 500; font-size: 18px; margin-bottom: 16px; color: var(--ink-dim);">What → How → When</h3>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-label">What should be scanned?</div>
+    <div class="card-title">Classify data, then decide</div>
+    <div class="card-body">Classifications: <strong>confidential, private, sensitive, critical, public, restricted</strong>. Scannable assets include networks (rogue traffic), endpoints (servers/workstations + patch history), wireless (rogue APs), databases, and applications (web app flaws + misconfigs).</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-label">How — scanning style</div>
+      <div class="card-title">Active vs Passive</div>
+      <div class="card-body"><strong>Active</strong> sends test traffic and watches responses — fast data collection. <strong>Passive</strong> only listens to normal traffic — stealthier but limited if parts of the network are quiet.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">How — vantage point</div>
+      <div class="card-title">Internal vs External</div>
+      <div class="card-body"><strong>Internal scan</strong>: from inside the network → identifies at-risk systems. <strong>External scan</strong>: from outside, targeting specific IPs → shows what an attacker on the internet sees.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">How — scanner architecture</div>
+      <div class="card-title">Server-based (pull) vs Agent-based (push)</div>
+      <div class="card-body"><strong>Server-based</strong>: a manager connects to a scanner engine that probes each system. <strong>Agent-based</strong>: software agents live on each system and push data back to the manager.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">How — authentication</div>
+      <div class="card-title">Credentialed vs Non-credentialed</div>
+      <div class="card-body"><strong>Credentialed</strong>: valid creds supplied to mimic an attacker who already has them — deeper view. <strong>Non-credentialed</strong>: no auth — outsider's view.</div>
+    </div>
+  </div>
+
+  <div class="highlight" style="margin-top:20px;">
+    <strong>When to scan?</strong> Spread scans across off-hours (nights/weekends). Frequency may be dictated by regulations or by <strong>risk appetite</strong> — the organization's tolerance for vulnerability exposure. Low risk appetite → scan more often.
+  </div>
+</section>
+
+<!-- SECTION 4: RUNNING A SCAN -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">/04</span>
+    <h2>Running a Scan</h2>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-label">Tools</div>
+      <div class="card-title">Common scanners</div>
+      <div class="terms">
+        <span class="pill">OpenVAS</span>
+        <span class="pill">Invicti (web apps)</span>
+        <span class="pill">Nexpose</span>
+        <span class="pill">Nessus</span>
+      </div>
+      <div class="card-body" style="margin-top:12px;">After tool selection, update plug-ins and connect vulnerability + threat feeds.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Configuration</div>
+      <div class="card-title">Three knobs to set</div>
+      <div class="card-body">
+        <strong>Scope</strong> — target devices to scan (can be set with <strong>environmental variables</strong> that point to dirs to exclude).<br>
+        <strong>Sensitivity level</strong> — depth of the scan / what types of vulns are searched for.<br>
+        <strong>Data types</strong> — specify which data the scanner examines.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5: ANALYZING -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">/05</span>
+    <h2>Analyzing Results</h2>
+  </div>
+
+  <h3 style="font-family: var(--serif); font-weight: 500; font-size: 18px; margin-bottom: 8px; color: var(--ink-dim);">Confusion Matrix</h3>
+  <div class="matrix">
+    <div class="m-head"></div>
+    <div class="m-head">Attack Present</div>
+    <div class="m-head">No Attack</div>
+
+    <div class="m-head">Alarm</div>
+    <div class="m-true"><div class="m-label">True Positive</div>Alarm correctly raised on a real threat.</div>
+    <div class="m-false"><div class="m-label">False Positive</div>Alarm raised when there is no problem.</div>
+
+    <div class="m-head">No Alarm</div>
+    <div class="m-false"><div class="m-label">False Negative</div>Failure to raise an alarm when there is an issue.</div>
+    <div class="m-true"><div class="m-label">True Negative</div>Correctly silent — nothing was wrong.</div>
+  </div>
+
+  <h3 style="font-family: var(--serif); font-weight: 500; font-size: 18px; margin: 32px 0 12px; color: var(--ink-dim);">Reports by Audience</h3>
+  <table>
+    <thead><tr><th>Audience</th><th>Report Level</th><th>Wants to Know</th></tr></thead>
+    <tbody>
+      <tr><td>Management</td><td class="vs-scan">General — business impact</td><td class="vs-pen">Trends vs prior scans, severity, time to fix</td></tr>
+      <tr><td>Sys/Net Engineers</td><td class="vs-scan">Technical — what to address</td><td class="vs-pen">Device list + specific fix steps</td></tr>
+      <tr><td>App Developers</td><td class="vs-scan">App-focused — vulnerable apps</td><td class="vs-pen">Which apps + location in code</td></tr>
+      <tr><td>Security Teams</td><td class="vs-scan">Deep technical detail</td><td class="vs-pen">Why exploitable + remediation steps</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- SECTION 6: ADDRESSING -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">/06</span>
+    <h2>Addressing Vulnerabilities</h2>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-label">Prioritization standard</div>
+      <div class="card-title">CVSS</div>
+      <div class="card-body">Common Vulnerability Scoring System — numeric score from a complex formula considering <strong>access vector, attack complexity, authentication, confidentiality, integrity, availability</strong>.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Classification system</div>
+      <div class="card-title">CWE</div>
+      <div class="card-body">Common Weakness Enumeration — ranks vulnerabilities based on a <strong>vulnerability classification</strong> system. Where CVSS scores severity, CWE categorizes weakness type.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family: var(--serif); font-weight: 500; font-size: 18px; margin: 28px 0 12px; color: var(--ink-dim);">Action Steps After Prioritization</h3>
+  <div class="flow">
+    <div class="step"><div class="step-num">01</div><div class="step-text">Patch and harden</div></div>
+    <div class="step"><div class="step-num">02</div><div class="step-text">Address difficult vulnerabilities</div></div>
+    <div class="step"><div class="step-num">03</div><div class="step-text">Identify exceptions and exemptions</div></div>
+    <div class="step"><div class="step-num">04</div><div class="step-text">Analyze network segmentation</div></div>
+    <div class="step"><div class="step-num">05</div><div class="step-text">Verify mitigation</div></div>
+  </div>
+</section>
+
+<!-- SECTION 7: AUDITS -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">/07</span>
+    <h2>Audits & Assessments</h2>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-label">Definition split</div>
+      <div class="card-title">Audit vs Assessment</div>
+      <div class="card-body"><strong>Audit</strong> = examination of results to verify accuracy. <strong>Assessment</strong> = a judgement made about those results, plus the actions to bring things back into conformity.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Internal</div>
+      <div class="card-title">Self-assessments</div>
+      <div class="card-body">Performed by employees to identify actions needed for <strong>compliance</strong>. The <strong>audit committee</strong> on the board oversees financial reporting and provides <strong>attestation</strong> — proof of compliance with required standards.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">External</div>
+      <div class="card-title">Third-party audits</div>
+      <div class="card-body">Independent professionals from outside the organization. Often required to demonstrate compliance with <strong>regulatory</strong> requirements set by outside bodies.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Memory hook</div>
+      <div class="card-title">Audit asks "what?" — Assessment asks "so what?"</div>
+      <div class="card-body">Audits collect facts. Assessments interpret them and trigger corrective action. Both can be internal (cheap, fast, biased) or external (expensive, slower, objective).</div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 8: PEN TEST -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">/08</span>
+    <h2>Penetration Testing</h2>
+  </div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-label">Core distinction</div>
+    <div class="card-title">Vuln scan = defensive · Pen test = offensive</div>
+    <div class="card-body">A <strong>vulnerability scan</strong> finds and reports weaknesses (defensive assessment). A <strong>penetration test</strong> uncovers vulnerabilities <em style="font-style:italic;color:var(--accent)">and then exploits them</em> (offensive assessment) — acting like a real threat agent.</div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-label">Type</div>
+      <div class="card-title">Physical pen test</div>
+      <div class="card-body">Probes weaknesses in physical security controls — locks, badges, tailgating, door sensors.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Type</div>
+      <div class="card-title">Integrated pen test</div>
+      <div class="card-body">Probes both technical and physical weaknesses — the most realistic adversary simulation.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">First task</div>
+      <div class="card-title">Footprinting</div>
+      <div class="card-body">Preliminary information gathering from outside the organization. The reconnaissance phase before any actual probing.</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:20px;">
+    <div class="card">
+      <div class="card-label">Recon style</div>
+      <div class="card-title">Active reconnaissance</div>
+      <div class="card-body"><strong>Directly probes</strong> for vulnerabilities and useful information. Faster, but may trigger alarms.</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Recon style</div>
+      <div class="card-title">Passive reconnaissance</div>
+      <div class="card-body">Uses tools that <strong>do not raise alarms</strong> — OSINT, public records, DNS lookups. Stealthy but slower.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family: var(--serif); font-weight: 500; font-size: 18px; margin: 28px 0 12px; color: var(--ink-dim);">Internal vs External Testers</h3>
+  <table>
+    <thead><tr><th></th><th>Internal Employees</th><th>External Consultants</th></tr></thead>
+    <tbody>
+      <tr><td>Pros</td><td class="vs-scan">Low cost, fast, builds team awareness</td><td class="vs-pen">Expertise, credentials, experience, focus</td></tr>
+      <tr><td>Cons</td><td class="vs-scan">Inside knowledge bias, limited expertise, reluctance to reveal flaws</td><td class="vs-pen">Higher cost, scheduling, less environmental context</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-family: var(--serif); font-weight: 500; font-size: 18px; margin: 32px 0 12px; color: var(--ink-dim);">Vulnerability Scan vs Penetration Test</h3>
+  <table>
+    <thead><tr><th>Dimension</th><th>Vulnerability Scan</th><th>Penetration Test</th></tr></thead>
+    <tbody>
+      <tr><td>Purpose</td><td class="vs-scan">Reduce attack surface</td><td class="vs-pen">Identify deep vulnerabilities</td></tr>
+      <tr><td>Procedure</td><td class="vs-scan">Scan, find weaknesses, mitigate</td><td class="vs-pen">Act like a threat agent and exploit</td></tr>
+      <tr><td>Frequency</td><td class="vs-scan">Ongoing / continuous monitoring</td><td class="vs-pen">When required by reg body or scheduled</td></tr>
+      <tr><td>Personnel</td><td class="vs-scan">Internal security team</td><td class="vs-pen">External 3rd party or internal</td></tr>
+      <tr><td>Process</td><td class="vs-scan">Mostly automated</td><td class="vs-pen">Entirely manual</td></tr>
+      <tr><td>Goal</td><td class="vs-scan">Identify risks via scanning</td><td class="vs-pen">Gain unauthorized access, exploit</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- KEY TERMS -->
+<section>
+  <div class="sec-head">
+    <span class="sec-num">/09</span>
+    <h2>Bolded Term Cheat Sheet</h2>
+  </div>
+  <div class="terms" style="gap:10px;">
+    <span class="pill">vulnerability scan</span>
+    <span class="pill">open-source libraries</span>
+    <span class="pill">package monitoring</span>
+    <span class="pill">threat intelligence</span>
+    <span class="pill">bug bounty program</span>
+    <span class="pill">clear web</span>
+    <span class="pill">deep web</span>
+    <span class="pill">dark web</span>
+    <span class="pill">third-party sources</span>
+    <span class="pill">information sharing orgs</span>
+    <span class="pill">CISCP</span>
+    <span class="pill">AIS</span>
+    <span class="pill">STIX</span>
+    <span class="pill">TAXII</span>
+    <span class="pill">OSINT</span>
+    <span class="pill">threat maps</span>
+    <span class="pill">active scanning</span>
+    <span class="pill">passive scanning</span>
+    <span class="pill">internal scan</span>
+    <span class="pill">external scan</span>
+    <span class="pill">risk appetite</span>
+    <span class="pill">OpenVAS</span>
+    <span class="pill">Invicti</span>
+    <span class="pill">Nexpose</span>
+    <span class="pill">Nessus</span>
+    <span class="pill">scope</span>
+    <span class="pill">environmental variables</span>
+    <span class="pill">sensitivity level</span>
+    <span class="pill">server-based (pull)</span>
+    <span class="pill">agent-based (push)</span>
+    <span class="pill">credentialed scan</span>
+    <span class="pill">non-credentialed scan</span>
+    <span class="pill">true positive</span>
+    <span class="pill">true negative</span>
+    <span class="pill">false positive</span>
+    <span class="pill">false negative</span>
+    <span class="pill">CVSS</span>
+    <span class="pill">CWE</span>
+    <span class="pill">vulnerability classification</span>
+    <span class="pill">audit</span>
+    <span class="pill">assessment</span>
+    <span class="pill">internal audit</span>
+    <span class="pill">compliance</span>
+    <span class="pill">attestation</span>
+    <span class="pill">external assessment</span>
+    <span class="pill">independent third-party audit</span>
+    <span class="pill">regulatory</span>
+    <span class="pill">penetration test</span>
+    <span class="pill">defensive / offensive</span>
+    <span class="pill">physical pen test</span>
+    <span class="pill">integrated pen test</span>
+    <span class="pill">footprinting</span>
+    <span class="pill">active reconnaissance</span>
+    <span class="pill">passive reconnaissance</span>
+  </div>
+</section>
+
+<footer>
+  <span>CompTIA Security+ SY0-701 · Module 12 Visual Study Guide</span>
+  <span>Source: Ciampa, 8e · Cengage 2025</span>
+</footer>
+
+</div>
+</body>
+</html>
