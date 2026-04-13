@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 13 — Incident Preparation & Investigation</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;700&family=Fraunces:ital,wght@1,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#12161b; --panel2:#1a2029;
+    --ink:#e8ecf1; --dim:#8b95a3; --line:#253040;
+    --amber:#ffb347; --red:#ff5a6a; --green:#5fe0a1; --blue:#6bb8ff; --violet:#b98dff;
+    --mono:'JetBrains Mono',monospace; --sans:'Space Grotesk',sans-serif; --serif:'Fraunces',serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;padding:0 0 80px;
+    background-image:radial-gradient(circle at 20% 10%,rgba(185,141,255,.08),transparent 40%),
+      radial-gradient(circle at 80% 70%,rgba(107,184,255,.06),transparent 40%);}
+  header{padding:60px 40px 40px;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+  header::before{content:"NET 280";position:absolute;top:20px;right:40px;font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.3em}
+  .kicker{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.3em;margin-bottom:12px}
+  h1{font-family:var(--serif);font-style:italic;font-weight:700;font-size:clamp(36px,6vw,72px);line-height:1;margin-bottom:16px}
+  h1 span{color:var(--amber)}
+  .sub{color:var(--dim);max-width:700px;font-size:17px}
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;padding:24px 40px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,13,16,.92);backdrop-filter:blur(10px);z-index:10}
+  nav.toc a{font-family:var(--mono);font-size:11px;color:var(--dim);text-decoration:none;padding:6px 10px;border:1px solid var(--line);border-radius:3px;transition:all .2s}
+  nav.toc a:hover{color:var(--amber);border-color:var(--amber)}
+  section{padding:60px 40px;max-width:1200px;margin:0 auto}
+  h2{font-family:var(--serif);font-style:italic;font-size:36px;margin-bottom:8px;color:var(--ink)}
+  h2::before{content:"§ ";color:var(--amber);font-style:normal;font-family:var(--mono);font-size:20px;vertical-align:middle}
+  .secLabel{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.2em;margin-bottom:24px}
+  h3{font-family:var(--sans);font-weight:700;font-size:20px;margin:24px 0 12px;color:var(--ink)}
+  p{color:#c8d0da;margin-bottom:14px}
+  .grid{display:grid;gap:16px;margin:20px 0}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;transition:all .25s;cursor:pointer;position:relative}
+  .card:hover{border-color:var(--amber);transform:translateY(-2px)}
+  .card .tag{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.2em;margin-bottom:8px;text-transform:uppercase}
+  .card h4{font-size:17px;font-weight:700;margin-bottom:8px}
+  .card p{font-size:14px;color:var(--dim);margin:0}
+  .card .detail{display:none;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:13px;color:#b5bfcc}
+  .card.open .detail{display:block}
+  .card.open{border-color:var(--amber);background:var(--panel2)}
+  .hint{font-family:var(--mono);font-size:10px;color:var(--dim);position:absolute;top:12px;right:14px}
+  .card.open .hint::after{content:"−"}
+  .hint::after{content:"+"}
+
+  /* incident response chain */
+  .chain{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0}
+  .chain .step{flex:1;min-width:130px;background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:6px;position:relative;transition:.2s;cursor:pointer}
+  .chain .step:hover{background:var(--panel2);border-color:var(--amber)}
+  .chain .step .num{font-family:var(--mono);font-size:10px;color:var(--amber)}
+  .chain .step .name{font-weight:700;font-size:14px;margin:4px 0}
+  .chain .step .desc{font-size:11px;color:var(--dim);line-height:1.4}
+
+  /* kill chain vertical */
+  .killchain{display:flex;flex-direction:column;gap:0;margin:20px 0;max-width:700px}
+  .killchain .kc{display:flex;align-items:center;gap:16px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);margin-bottom:-1px;position:relative}
+  .killchain .kc:hover{background:var(--panel2);border-color:var(--red)}
+  .killchain .kc .n{font-family:var(--mono);color:var(--red);font-weight:700;width:24px}
+  .killchain .kc .t{font-weight:700;min-width:140px}
+  .killchain .kc .d{font-size:13px;color:var(--dim);flex:1}
+  .killchain .kc:not(:last-child)::after{content:"↓";position:absolute;right:20px;top:50%;color:var(--red);font-size:14px;opacity:.5}
+
+  /* RAID visualizer */
+  .raid{margin:20px 0}
+  .raidTabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+  .raidTab{padding:8px 16px;background:var(--panel);border:1px solid var(--line);border-radius:4px;cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .raidTab.active{background:var(--amber);color:#000;border-color:var(--amber)}
+  .raidView{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:24px;min-height:220px}
+  .disks{display:flex;gap:12px;margin:16px 0;justify-content:center;flex-wrap:wrap}
+  .disk{background:var(--panel2);border:2px solid var(--line);border-radius:6px;padding:12px;min-width:90px;text-align:center}
+  .disk .dlabel{font-family:var(--mono);font-size:10px;color:var(--dim);margin-bottom:8px}
+  .block{background:#2a3545;border-radius:3px;padding:6px;margin:3px 0;font-family:var(--mono);font-size:11px}
+  .block.d{background:rgba(107,184,255,.25);color:var(--blue)}
+  .block.m{background:rgba(95,224,161,.2);color:var(--green)}
+  .block.p{background:rgba(255,90,106,.2);color:var(--red)}
+  .raidMeta{font-size:13px;color:var(--dim);margin-top:12px;text-align:center;font-family:var(--mono)}
+
+  /* redundancy pillars */
+  .pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:20px 0}
+  .pillar{background:var(--panel);border:1px solid var(--line);padding:16px 10px;text-align:center;border-radius:6px;cursor:pointer;transition:.2s}
+  .pillar:hover{border-color:var(--violet);background:var(--panel2)}
+  .pillar .icon{font-size:28px;margin-bottom:8px}
+  .pillar .pn{font-weight:700;font-size:13px}
+  .pillar .pd{display:none;font-size:11px;color:var(--dim);margin-top:8px}
+  .pillar.open .pd{display:block}
+  .pillar.open{border-color:var(--violet)}
+
+  /* sites */
+  .sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:20px 0}
+  .site{padding:20px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+  .site.hot{border-left:4px solid var(--red)}
+  .site.warm{border-left:4px solid var(--amber)}
+  .site.cold{border-left:4px solid var(--blue)}
+  .site h4{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .site .temp{font-family:var(--mono);font-size:11px}
+  .hot .temp{color:var(--red)}.warm .temp{color:var(--amber)}.cold .temp{color:var(--blue)}
+  .site p{font-size:13px;color:var(--dim);margin-bottom:8px}
+  .site .meta{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+
+  /* forensics procedure */
+  .forensics{counter-reset:fn;margin:20px 0}
+  .fstep{display:flex;gap:16px;padding:16px 20px;background:var(--panel);border-left:3px solid var(--green);border-radius:4px;margin-bottom:8px;cursor:pointer;transition:.2s}
+  .fstep:hover{background:var(--panel2);border-left-color:var(--amber)}
+  .fstep::before{counter-increment:fn;content:"0" counter(fn);font-family:var(--mono);color:var(--green);font-weight:700;font-size:20px}
+  .fstep .fc{flex:1}
+  .fstep h4{font-size:16px;margin-bottom:4px}
+  .fstep p{font-size:13px;color:var(--dim);margin:0}
+
+  /* order of volatility */
+  .volTable{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}
+  .volTable th{background:var(--panel2);color:var(--amber);text-align:left;padding:10px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;border-bottom:1px solid var(--line)}
+  .volTable td{padding:10px;border-bottom:1px solid var(--line);color:#c8d0da}
+  .volTable tr:hover td{background:var(--panel)}
+  .volBar{display:inline-block;height:4px;background:linear-gradient(90deg,var(--red),var(--amber));border-radius:2px;vertical-align:middle;margin-right:8px}
+
+  /* comparison tables */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:20px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .compare > div{background:var(--panel);padding:16px}
+  .compare .ch{background:var(--panel2);font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.2em;padding:10px 16px}
+  .compare p{font-size:13px;margin-bottom:6px}
+
+  /* availability bars */
+  .avail{margin:20px 0}
+  .availRow{display:grid;grid-template-columns:120px 1fr 160px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .availRow .nines{font-family:var(--mono);color:var(--amber);font-weight:700}
+  .availBar{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden}
+  .availBar div{height:100%;background:linear-gradient(90deg,var(--green),var(--amber));border-radius:3px}
+  .availRow .down{font-family:var(--mono);font-size:11px;color:var(--dim);text-align:right}
+
+  /* quiz */
+  .quiz{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:24px;margin:24px 0}
+  .qq{margin-bottom:18px}
+  .qq .qt{font-weight:700;margin-bottom:10px}
+  .qopts{display:flex;flex-direction:column;gap:6px}
+  .qopt{padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:4px;cursor:pointer;font-size:13px;transition:.15s}
+  .qopt:hover{border-color:var(--amber)}
+  .qopt.correct{background:rgba(95,224,161,.15);border-color:var(--green);color:var(--green)}
+  .qopt.wrong{background:rgba(255,90,106,.15);border-color:var(--red);color:var(--red)}
+  .qx{font-size:12px;color:var(--dim);margin-top:8px;display:none;font-style:italic}
+  .qq.done .qx{display:block}
+
+  footer{padding:40px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:11px;border-top:1px solid var(--line);margin-top:40px}
+  .defBox{background:rgba(255,179,71,.08);border-left:3px solid var(--amber);padding:12px 16px;margin:12px 0;border-radius:0 4px 4px 0;font-size:14px}
+  .defBox strong{color:var(--amber)}
+  code{font-family:var(--mono);background:var(--panel2);padding:2px 6px;border-radius:3px;font-size:12px;color:var(--blue)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">MODULE 13 // CYBERSECURITY FUNDAMENTALS</div>
+  <h1>Incident <span>Preparation</span><br>& Investigation</h1>
+  <p class="sub">Preparing for the inevitable — plans, redundancy, resilience — and what to do when the alarm goes off. Tap any card to expand.</p>
+</header>
+
+<nav class="toc">
+  <a href="#prep">01 · Preparation</a>
+  <a href="#ir">02 · Incident Response</a>
+  <a href="#frameworks">03 · Attack Frameworks</a>
+  <a href="#redundancy">04 · Redundancy</a>
+  <a href="#raid">05 · RAID</a>
+  <a href="#sites">06 · Sites & Cloud</a>
+  <a href="#data">07 · Data Copies</a>
+  <a href="#investigation">08 · Investigation</a>
+  <a href="#forensics">09 · Forensics</a>
+  <a href="#quiz">10 · Check Yourself</a>
+</nav>
+
+<section id="prep">
+  <div class="secLabel">01 / PREPARATORY PLANS</div>
+  <h2>Plan before the storm</h2>
+  <p>Three overlapping documents govern survival: the BCP keeps the business running, the BIA tells you what matters most, and the DRP rebuilds IT after a hit.</p>
+
+  <div class="grid g3">
+    <div class="card" onclick="this.classList.toggle('open')">
+      <span class="hint"></span>
+      <div class="tag">Business Continuity Plan</div>
+      <h4>BCP</h4>
+      <p>Strategic doc with alternative modes of operation for critical business activities.</p>
+      <div class="detail">
+        <strong>Must include:</strong><br>
+        • High availability (withstand planned/unplanned outages)<br>
+        • Scalability (grows with org)<br>
+        • Diversity (multiple vendors, tech, controls)<br>
+        • On-prem & cloud flexibility<br>
+        • May include succession planning<br><br>
+        <strong>COOP</strong> = Continuity of Operation Planning — federal "all-hazards" variant.
+      </div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')">
+      <span class="hint"></span>
+      <div class="tag">Business Impact Analysis</div>
+      <h4>BIA</h4>
+      <p>Identifies processes & quantifies the impact if you lose them.</p>
+      <div class="detail">
+        Finds the <strong>mission-essential function</strong> (the core purpose), <strong>critical systems</strong> that support it, and <strong>single points of failure</strong>.<br><br>
+        Impact areas: property, finance, safety, reputation, life.<br><br>
+        Often paired with a <strong>privacy impact assessment</strong> for PII handling.
+      </div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')">
+      <span class="hint"></span>
+      <div class="tag">Disaster Recovery Plan</div>
+      <h4>DRP</h4>
+      <p>IT-specific subset of the BCP. How to restore systems after disruption.</p>
+      <div class="detail">
+        <strong>Restoration order</strong> factors:<br>
+        • Dependencies (network before apps)<br>
+        • Mission-critical & high-availability systems first<br>
+        • Which workarounds can temporarily substitute, and for how long
+      </div>
+    </div>
+  </div>
+
+  <h3>Availability — The Nines</h3>
+  <p>How much downtime you tolerate per year dictates your architecture cost.</p>
+  <div class="avail">
+    <div class="availRow"><span class="nines">99%</span><div class="availBar"><div style="width:75%"></div></div><span class="down">3.65 days / year</span></div>
+    <div class="availRow"><span class="nines">99.9%</span><div class="availBar"><div style="width:85%"></div></div><span class="down">8.76 hours / year</span></div>
+    <div class="availRow"><span class="nines">99.99%</span><div class="availBar"><div style="width:92%"></div></div><span class="down">52.56 min / year</span></div>
+    <div class="availRow"><span class="nines">99.999%</span><div class="availBar"><div style="width:97%"></div></div><span class="down">5.26 min / year</span></div>
+    <div class="availRow"><span class="nines">99.9999%</span><div class="availBar"><div style="width:100%"></div></div><span class="down">31.5 sec / year</span></div>
+  </div>
+</section>
+
+<section id="ir">
+  <div class="secLabel">02 / INCIDENT RESPONSE</div>
+  <h2>The 7-step process</h2>
+  <p>A documented written plan — without it, you can't identify, contain, recover, or learn. Tap a step:</p>
+
+  <div class="chain">
+    <div class="step" onclick="alert('PREPARATION — Equip IT staff, management, and users to handle incidents before they arise. Define incident response team roles, stakeholder management, reporting requirements.')">
+      <div class="num">01</div><div class="name">Preparation</div>
+      <div class="desc">Equip staff & tools ahead of time</div>
+    </div>
+    <div class="step" onclick="alert('DETECTION — Determine whether an event is actually a security incident (not just noise).')">
+      <div class="num">02</div><div class="name">Detection</div>
+      <div class="desc">Is this really an incident?</div>
+    </div>
+    <div class="step" onclick="alert('ANALYSIS — Collect data from tools and systems to identify indicators of compromise (IoCs).')">
+      <div class="num">03</div><div class="name">Analysis</div>
+      <div class="desc">Identify IoCs</div>
+    </div>
+    <div class="step" onclick="alert('CONTAINMENT — Limit the damage. Isolate impacted systems to stop lateral spread.')">
+      <div class="num">04</div><div class="name">Containment</div>
+      <div class="desc">Stop the bleeding</div>
+    </div>
+    <div class="step" onclick="alert('ERADICATION — Find the root cause and remove the threat. Temporarily pull affected systems.')">
+      <div class="num">05</div><div class="name">Eradication</div>
+      <div class="desc">Remove the threat</div>
+    </div>
+    <div class="step" onclick="alert('RECOVERY — After confirming the threat is gone, return systems to normal operation.')">
+      <div class="num">06</div><div class="name">Recovery</div>
+      <div class="desc">Return to normal ops</div>
+    </div>
+    <div class="step" onclick="alert('LESSONS LEARNED — Document everything. Improve defenses so this does not happen again.')">
+      <div class="num">07</div><div class="name">Lessons</div>
+      <div class="desc">Document & improve</div>
+    </div>
+  </div>
+
+  <h3>Testing Exercises</h3>
+  <div class="grid g2">
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">Low effort · Monthly</div><h4>Tabletop</h4>
+      <p>30-min informal scenario discussion.</p>
+      <div class="detail">Example: "A vendor left USB drives on the conference table — but the vendor says they didn't. What do you do?"</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">IT review</div><h4>Walkthrough</h4>
+      <p>IT staff review the plan step-by-step against real systems.</p>
+      <div class="detail">Look for gaps, omissions, false assumptions in recovery procedures.</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">Hands-on</div><h4>Simulation</h4>
+      <p>Realistic scenario exercising every step of the plan.</p>
+      <div class="detail">e.g. A VP opens a malicious attachment — how does the team actually respond?</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">Cutover test</div><h4>Fail Over</h4>
+      <p>Actually switch to backup procedures.</p>
+      <div class="detail">Kill the primary server's connection and verify the backup takes over.</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">Multi-site</div><h4>Parallel Processing</h4>
+      <p>Same test run simultaneously in multiple environments.</p>
+      <div class="detail">e.g. Firewall attack test executed at HQ and a remote site at the same time to verify procedures are consistent.</div>
+    </div>
+  </div>
+</section>
+
+<section id="frameworks">
+  <div class="secLabel">03 / ATTACK FRAMEWORKS</div>
+  <h2>How attackers think</h2>
+  <p>Three models exist so defenders can map, predict, and interrupt adversary behavior. <em>Exploitation frameworks</em> ≠ security frameworks.</p>
+
+  <div class="grid g3">
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">MITRE</div><h4>ATT&CK</h4>
+      <p>Knowledge base of attacker <strong>techniques</strong> and <strong>tactics</strong>.</p>
+      <div class="detail">Focus: how attackers interact with systems during an operation — not the tools they use. Techniques are grouped into tactics (initial access, persistence, exfiltration, etc.).</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">Intrusion analysis</div><h4>Diamond Model</h4>
+      <p>Four corners of every intrusion: <strong>Adversary · Capability · Infrastructure · Victim</strong>.</p>
+      <div class="detail">Two axes: socio-political (motivation) and technical (CVEs, TTPs). Piecing the diamond together reconstructs the full threat context.</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">Lockheed Martin</div><h4>Cyber Kill Chain</h4>
+      <p>7 sequential steps — break any one, break the whole attack.</p>
+      <div class="detail">Earlier disruption = cheaper and more effective defense.</div>
+    </div>
+  </div>
+
+  <h3>Cyber Kill Chain — 7 steps</h3>
+  <div class="killchain">
+    <div class="kc"><span class="n">1</span><span class="t">Reconnaissance</span><span class="d">Harvest emails, company info, public-facing data</span></div>
+    <div class="kc"><span class="n">2</span><span class="t">Weaponization</span><span class="d">Pair exploit with backdoor into deliverable payload</span></div>
+    <div class="kc"><span class="n">3</span><span class="t">Delivery</span><span class="d">Email / web / USB the weaponized bundle to victim</span></div>
+    <div class="kc"><span class="n">4</span><span class="t">Exploitation</span><span class="d">Trigger vulnerability, execute code on target</span></div>
+    <div class="kc"><span class="n">5</span><span class="t">Installation</span><span class="d">Install malware / establish foothold</span></div>
+    <div class="kc"><span class="n">6</span><span class="t">C2</span><span class="d">Open command channel for remote control</span></div>
+    <div class="kc"><span class="n">7</span><span class="t">Actions on Objectives</span><span class="d">Hands-on-keyboard — achieve the original goal</span></div>
+  </div>
+</section>
+
+<section id="redundancy">
+  <div class="secLabel">04 / RESILIENCE THROUGH REDUNDANCY</div>
+  <h2>Seven pillars of redundancy</h2>
+  <p>Excess capacity isn't waste — it's resilience. Goal: reduce <strong>MTTR</strong> (mean time to recovery), ideally toward zero.</p>
+
+  <div class="pillars">
+    <div class="pillar" onclick="this.classList.toggle('open')">
+      <div class="icon">🖥️</div><div class="pn">Servers</div>
+      <div class="pd">Clustering (symmetric = all work, asymmetric = standby). Virtualization has largely replaced physical clusters.</div>
+    </div>
+    <div class="pillar" onclick="this.classList.toggle('open')">
+      <div class="icon">💾</div><div class="pn">Drives</div>
+      <div class="pd">RAID, SAN multipath. SSDs fail less than HDDs. MTBF predicts spare stockpile.</div>
+    </div>
+    <div class="pillar" onclick="this.classList.toggle('open')">
+      <div class="icon">🌐</div><div class="pn">Networks</div>
+      <div class="pd">NIC teaming (up to 32 adapters), failover ports, multiple ISPs, SDN multipath.</div>
+    </div>
+    <div class="pillar" onclick="this.classList.toggle('open')">
+      <div class="icon">⚡</div><div class="pn">Power</div>
+      <div class="pd">Dual PSU, PDU, UPS (off-line vs on-line), backup generators (diesel/gas).</div>
+    </div>
+    <div class="pillar" onclick="this.classList.toggle('open')">
+      <div class="icon">🏢</div><div class="pn">Sites</div>
+      <div class="pd">Hot / Warm / Cold — with geographic dispersal.</div>
+    </div>
+    <div class="pillar" onclick="this.classList.toggle('open')">
+      <div class="icon">☁️</div><div class="pn">Clouds</div>
+      <div class="pd">HA across zones + multicloud to tolerate single-provider outages.</div>
+    </div>
+    <div class="pillar" onclick="this.classList.toggle('open')">
+      <div class="icon">📦</div><div class="pn">Data</div>
+      <div class="pd">Backup (scheduled event) vs Replication (continuous snapshot/journaling).</div>
+    </div>
+  </div>
+
+  <div class="defBox">
+    <strong>UPS types:</strong> An <em>off-line UPS</em> switches to battery when power drops (ms delay). An <em>on-line UPS</em> always runs off battery — main power charges it — so there's no switchover and it cleans dirty power.
+  </div>
+</section>
+
+<section id="raid">
+  <div class="secLabel">05 / RAID LEVELS</div>
+  <h2>Striping, mirroring, parity</h2>
+  <p>RAID uses multiple drives for reliability and/or performance. Click a level:</p>
+
+  <div class="raid">
+    <div class="raidTabs">
+      <div class="raidTab active" onclick="showRaid(0,this)">RAID 0 — Stripe</div>
+      <div class="raidTab" onclick="showRaid(1,this)">RAID 1 — Mirror</div>
+      <div class="raidTab" onclick="showRaid(5,this)">RAID 5 — Parity</div>
+    </div>
+    <div class="raidView" id="raidView"></div>
+  </div>
+
+  <div class="defBox"><strong>Important:</strong> RAID (except 0) protects against drive failure — but it is <em>not</em> a backup. A ransomware hit or accidental delete is instantly mirrored to every disk.</div>
+</section>
+
+<section id="sites">
+  <div class="secLabel">06 / ALTERNATE SITES</div>
+  <h2>Hot · Warm · Cold</h2>
+
+  <div class="sites">
+    <div class="site hot">
+      <h4>🔥 Hot Site <span class="temp">FULLY LIVE</span></h4>
+      <p>Duplicate of production. Equipment, data backups, live telecom links all ready. Data may auto-sync.</p>
+      <div class="meta">Recovery: ≤ 1 hour &nbsp;·&nbsp; Cost: $$$</div>
+    </div>
+    <div class="site warm">
+      <h4>🌤️ Warm Site <span class="temp">EQUIPPED</span></h4>
+      <p>All hardware installed — but no active internet/telecom, no current backups yet.</p>
+      <div class="meta">Recovery: ~½ day+ &nbsp;·&nbsp; Cost: $$</div>
+    </div>
+    <div class="site cold">
+      <h4>❄️ Cold Site <span class="temp">EMPTY SPACE</span></h4>
+      <p>Office space only. You bring everything — equipment, data, connections.</p>
+      <div class="meta">Recovery: days &nbsp;·&nbsp; Cost: $</div>
+    </div>
+  </div>
+
+  <p style="margin-top:16px"><strong>Geographic dispersal</strong> matters: don't cluster all sites in one hurricane path or power grid.</p>
+</section>
+
+<section id="data">
+  <div class="secLabel">07 / DATA COPIES</div>
+  <h2>RPO vs RTO</h2>
+
+  <div class="compare">
+    <div class="ch">RPO — Recovery Point Objective</div>
+    <div class="ch">RTO — Recovery Time Objective</div>
+    <div>
+      <p><strong>How much data can you afford to lose?</strong></p>
+      <p>The max age of data you're willing to restore. RPO = 1hr means backups must run at least hourly.</p>
+    </div>
+    <div>
+      <p><strong>How long can you be down?</strong></p>
+      <p>The time it takes to recover the data once something breaks. RTO = 10min means restoration completes within 10 minutes.</p>
+    </div>
+  </div>
+
+  <h3>Backup vs Replication</h3>
+  <div class="compare">
+    <div class="ch">Backup (scheduled)</div>
+    <div class="ch">Replication (continuous)</div>
+    <div>
+      <p>• Single event, usually nightly</p>
+      <p>• Long-term archival</p>
+      <p>• Recovery: slow</p>
+      <p>• Cost: low</p>
+      <p>• Offsite: salt mines, cloud, etc.</p>
+    </div>
+    <div>
+      <p>• Continuous — <strong>snapshot</strong> (point-in-time pictures) or <strong>journaling</strong> (on every change)</p>
+      <p>• Mission-critical apps</p>
+      <p>• Recovery: immediate</p>
+      <p>• Cost: high</p>
+    </div>
+  </div>
+
+  <div class="defBox"><strong>3-2-1 rule</strong> (home / small org): <strong>3</strong> copies of data, on <strong>2</strong> different media, with <strong>1</strong> offsite.</div>
+</section>
+
+<section id="investigation">
+  <div class="secLabel">08 / INCIDENT INVESTIGATION — DATA SOURCES</div>
+  <h2>Where the evidence lives</h2>
+  <p><strong>Root-cause analysis (RCA)</strong> — dig past the surface to find the real origin. The log, not the alert.</p>
+
+  <div class="grid g3">
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">Perimeter</div><h4>Firewall logs</h4>
+      <p>New probing IPs, denied/permitted traffic.</p>
+      <div class="detail">Look for: outgoing & incoming connections, rule hits, patterns of scanning.</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">Detection</div><h4>IDS / IPS logs</h4>
+      <p>Suspicious behavior, detected attacks, IPS responses.</p>
+      <div class="detail">Records the actions IPS took to stop attacks — useful for timeline reconstruction.</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">App-level</div><h4>Application logs</h4>
+      <p>Per-app compromise indicators. May produce <code>dump files</code>.</p>
+      <div class="detail">A dump file = snapshot of a process's state + loaded modules at a specific moment.</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">Host</div><h4>Endpoint logs</h4>
+      <p>System events, software installs, USB activity, registry changes, logins.</p>
+      <div class="detail">Classified by severity level.</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">OS</div><h4>OS security logs</h4>
+      <p>Operational events + audit records (auth, file access, privilege use, policy changes).</p>
+      <div class="detail">Windows Event Viewer / Linux <code>journald</code>, <code>/var/log/auth.log</code>.</div>
+    </div>
+    <div class="card" onclick="this.classList.toggle('open')"><span class="hint"></span>
+      <div class="tag">Network</div><h4>Network + Metadata logs</h4>
+      <p>Routers, switches, flow data. Metadata = data about data.</p>
+      <div class="detail"><strong>NetFlow</strong> (Cisco, ICMP-based session sampling), <strong>sFlow</strong> (packet sampling, statistical), <strong>IPFIX</strong> (NetFlow + SNMP integration).</div>
+    </div>
+  </div>
+
+  <p><strong>Log management pain:</strong> many devices, huge volume, inconsistent formats. A <strong>SIEM</strong> (Security Information and Event Management) consolidates, correlates, and dashboards all of it.</p>
+</section>
+
+<section id="forensics">
+  <div class="secLabel">09 / DIGITAL FORENSICS</div>
+  <h2>Five steps to a clean case</h2>
+  <p><strong>Digital forensics</strong> = retrieval of hidden, altered, or deleted data. Distinct from <strong>e-discovery</strong>, which is searching electronic documents for a legal proceeding.</p>
+
+  <div class="forensics">
+    <div class="fstep" onclick="alert('SECURE THE SCENE — Document the physical area. Tag every cable. Take custody of the device and all peripherals. Minutes matter: data overwrites itself in normal use.')">
+      <div class="fc"><h4>Secure the scene</h4><p>Tag cables. Photograph surroundings. Take custody.</p></div>
+    </div>
+    <div class="fstep" onclick="alert('PRESERVE EVIDENCE — Tamper-evident bags/tape. Legal hold prevents modification/deletion. Keep scope tight — overly broad holds drown investigations.')">
+      <div class="fc"><h4>Preserve evidence</h4><p>Tamper-evident seals, legal holds, admissibility.</p></div>
+    </div>
+    <div class="fstep" onclick="alert('CHAIN OF CUSTODY — Begins at the moment of collection (provenance). Document every hand the evidence passes through, with timestamps, serial numbers, shipping details. Gaps can dismiss entire cases.')">
+      <div class="fc"><h4>Document chain of custody</h4><p>Provenance. Who had it, when, for how long.</p></div>
+    </div>
+    <div class="fstep" onclick="alert('EXAMINE — Use evidence-grade tools: bit-stream/mirror-image backups (capture EVERY sector including swap/pagefile). Suites: EnCase, FTK Imager, Autopsy, WinHex, memdump.')">
+      <div class="fc"><h4>Examine for evidence</h4><p>Bit-stream backups. EnCase, FTK, Autopsy.</p></div>
+    </div>
+    <div class="fstep" onclick="alert('REPORT — Detailed written description of acquisition + analysis. Forensic suites can auto-generate this.')">
+      <div class="fc"><h4>Generate report</h4><p>Acquisition + analysis, written up.</p></div>
+    </div>
+  </div>
+
+  <h3>Order of Volatility — what to grab first</h3>
+  <table class="volTable">
+    <tr><th>Priority</th><th>Data source</th><th>Why</th></tr>
+    <tr><td><span class="volBar" style="width:80px"></span>1</td><td>CPU registers & cache</td><td>Changes every clock cycle</td></tr>
+    <tr><td><span class="volBar" style="width:70px"></span>2</td><td>Routing tables, ARP cache, RAM, kernel stats</td><td>Lost on power-off</td></tr>
+    <tr><td><span class="volBar" style="width:55px"></span>3</td><td>Temporary file systems</td><td>Cleared on reboot</td></tr>
+    <tr><td><span class="volBar" style="width:40px"></span>4</td><td>Hard drive</td><td>Stable but primary evidence</td></tr>
+    <tr><td><span class="volBar" style="width:28px"></span>5</td><td>Remote logging / monitoring data</td><td>More volatile than HDD but less valuable</td></tr>
+    <tr><td><span class="volBar" style="width:18px"></span>6</td><td>Physical config, network topology</td><td>Not volatile</td></tr>
+    <tr><td><span class="volBar" style="width:10px"></span>7</td><td>Archival media</td><td>Won't change</td></tr>
+  </table>
+
+  <h3>Mobile forensics artifacts</h3>
+  <p style="font-size:14px">Call detail records · GPS data · App data · SMS texts · Photos/videos — mobile devices are almost always on the user, so they reveal behavior accurately.</p>
+</section>
+
+<section id="quiz">
+  <div class="secLabel">10 / CHECK YOURSELF</div>
+  <h2>Quick check</h2>
+  <div class="quiz">
+    <div class="qq" data-correct="1">
+      <div class="qt">1. Which plan focuses specifically on restoring <em>IT functions</em> after a disruption?</div>
+      <div class="qopts">
+        <div class="qopt">BCP</div>
+        <div class="qopt">DRP</div>
+        <div class="qopt">BIA</div>
+        <div class="qopt">COOP</div>
+      </div>
+      <div class="qx">DRP (Disaster Recovery Plan) is the IT-focused subset of the BCP.</div>
+    </div>
+    <div class="qq" data-correct="2">
+      <div class="qt">2. First step in a digital forensics procedure?</div>
+      <div class="qopts">
+        <div class="qopt">Preserve evidence</div>
+        <div class="qopt">Document chain of custody</div>
+        <div class="qopt">Secure the scene</div>
+        <div class="qopt">Generate report</div>
+      </div>
+      <div class="qx">Secure the scene — a few minutes of delay can corrupt evidence.</div>
+    </div>
+    <div class="qq" data-correct="0">
+      <div class="qt">3. Attacker exfiltrates data after weeks of lateral movement. Which Kill Chain stage?</div>
+      <div class="qopts">
+        <div class="qopt">Actions on Objectives</div>
+        <div class="qopt">Exploitation</div>
+        <div class="qopt">Delivery</div>
+        <div class="qopt">Weaponization</div>
+      </div>
+      <div class="qx">Actions on Objectives — the final "hands on keyboard" stage where original goals are achieved.</div>
+    </div>
+    <div class="qq" data-correct="2">
+      <div class="qt">4. You can tolerate losing at most 15 minutes of data. This is your…</div>
+      <div class="qopts">
+        <div class="qopt">RTO</div>
+        <div class="qopt">MTBF</div>
+        <div class="qopt">RPO</div>
+        <div class="qopt">MTTR</div>
+      </div>
+      <div class="qx">RPO = age of data you're willing to lose. RTO = how fast you recover.</div>
+    </div>
+    <div class="qq" data-correct="1">
+      <div class="qt">5. Which is NOT volatile enough to prioritize high in order-of-volatility collection?</div>
+      <div class="qopts">
+        <div class="qopt">RAM / ARP cache</div>
+        <div class="qopt">Archival media</div>
+        <div class="qopt">CPU registers</div>
+        <div class="qopt">Kernel statistics</div>
+      </div>
+      <div class="qx">Archival media is the least volatile — last priority.</div>
+    </div>
+    <div class="qq" data-correct="1">
+      <div class="qt">6. RAID level that provides striping + mirroring + parity… wait, which one uses <em>distributed parity</em>?</div>
+      <div class="qopts">
+        <div class="qopt">RAID 1</div>
+        <div class="qopt">RAID 5</div>
+        <div class="qopt">RAID 0</div>
+        <div class="qopt">RAID 10</div>
+      </div>
+      <div class="qx">RAID 5 distributes parity across all drives — survives one drive failure.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  MODULE 13 · INCIDENT PREPARATION & INVESTIGATION &nbsp;//&nbsp; NET 280 · HARPER COLLEGE
+</footer>
+
+<script>
+// RAID visualizer
+const raidData = {
+  0: {
+    title:"RAID 0 — Striping (no fault tolerance)",
+    html:`<div class="disks">
+      <div class="disk"><div class="dlabel">DISK 1</div><div class="block d">A</div><div class="block d">E</div><div class="block d">I</div></div>
+      <div class="disk"><div class="dlabel">DISK 2</div><div class="block d">B</div><div class="block d">F</div><div class="block d">J</div></div>
+      <div class="disk"><div class="dlabel">DISK 3</div><div class="block d">C</div><div class="block d">G</div><div class="block d">K</div></div>
+      <div class="disk"><div class="dlabel">DISK 4</div><div class="block d">D</div><div class="block d">H</div><div class="block d">L</div></div>
+    </div>
+    <div class="raidMeta">FAST reads/writes · NO redundancy · one disk dies = all data lost</div>
+    <p style="margin-top:12px;font-size:13px;color:var(--dim)">Use case: video editing scratch disks, image retouching — speed over safety.</p>`
+  },
+  1: {
+    title:"RAID 1 — Mirroring",
+    html:`<div class="disks">
+      <div class="disk"><div class="dlabel">DISK 1</div><div class="block m">A</div><div class="block m">B</div><div class="block m">C</div></div>
+      <div class="disk"><div class="dlabel">DISK 2 (mirror)</div><div class="block m">A</div><div class="block m">B</div><div class="block m">C</div></div>
+    </div>
+    <div class="raidMeta">Every write goes to BOTH disks · survives single drive failure</div>
+    <p style="margin-top:12px;font-size:13px;color:var(--dim)">Variation — <strong>disk duplexing</strong>: separate controller per drive, protects against controller failure too. Use case: accounting, mission-critical small servers.</p>`
+  },
+  5: {
+    title:"RAID 5 — Striping with distributed parity",
+    html:`<div class="disks">
+      <div class="disk"><div class="dlabel">DISK 1</div><div class="block d">A0</div><div class="block d">B0</div><div class="block d">C0</div><div class="block p">Pd</div></div>
+      <div class="disk"><div class="dlabel">DISK 2</div><div class="block d">A1</div><div class="block d">B1</div><div class="block p">Pc</div><div class="block d">D1</div></div>
+      <div class="disk"><div class="dlabel">DISK 3</div><div class="block d">A2</div><div class="block p">Pb</div><div class="block d">C2</div><div class="block d">D2</div></div>
+      <div class="disk"><div class="dlabel">DISK 4</div><div class="block p">Pa</div><div class="block d">B3</div><div class="block d">C3</div><div class="block d">D3</div></div>
+    </div>
+    <div class="raidMeta">Parity rotates across all disks · survives 1 drive failure · good balance</div>
+    <p style="margin-top:12px;font-size:13px;color:var(--dim)">Use case: file servers, app servers. Efficient storage + decent performance + fault tolerance.</p>`
+  }
+};
+function showRaid(level,tab){
+  document.querySelectorAll('.raidTab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  const d = raidData[level];
+  document.getElementById('raidView').innerHTML = `<h4 style="margin-bottom:8px;color:var(--amber);font-family:var(--mono);font-size:13px">${d.title}</h4>${d.html}`;
+}
+showRaid(0,document.querySelector('.raidTab'));
+
+// Quiz
+document.querySelectorAll('.qq').forEach(q=>{
+  const correct = parseInt(q.dataset.correct);
+  q.querySelectorAll('.qopt').forEach((opt,i)=>{
+    opt.onclick=()=>{
+      if(q.classList.contains('done'))return;
+      q.classList.add('done');
+      q.querySelectorAll('.qopt')[correct].classList.add('correct');
+      if(i!==correct) opt.classList.add('wrong');
+    };
+  });
+});
+
+// Smooth scroll
+document.querySelectorAll('nav.toc a').forEach(a=>{
+  a.onclick=e=>{e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth'});};
+});
+</script>
+</body>
+</html>
